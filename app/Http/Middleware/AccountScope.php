@@ -1,15 +1,25 @@
 <?php
 namespace App\Http\Middleware;
 use Closure;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class AccountScope {
+    private static function fingerprint(User $user): string {
+        return hash_hmac('sha256', $user->passwordHash, config('app.key'));
+    }
+    public static function stamp(Request $request, User $user): void {
+        $request->session()->put('quedo_password_fingerprint', self::fingerprint($user));
+    }
     public static function allowsTests(): bool {
         return app()->environment('local') && in_array(parse_url((string) config('app.url'), PHP_URL_HOST), ['localhost','127.0.0.1','[::1]'], true);
     }
     public function handle(Request $request, Closure $next) {
-        if ($request->user()?->isTest && !self::allowsTests()) {
+        $user = $request->user();
+        $fingerprint = $request->session()->get('quedo_password_fingerprint');
+        if ($user && (($user->isTest && !self::allowsTests())
+            || !is_string($fingerprint) || !hash_equals(self::fingerprint($user), $fingerprint))) {
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();

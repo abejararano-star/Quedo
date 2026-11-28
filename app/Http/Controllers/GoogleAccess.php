@@ -2,6 +2,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Support\LegalConsent;
+use App\Support\AccountPassword;
+use App\Http\Middleware\AccountScope;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
@@ -19,7 +22,7 @@ class GoogleAccess {
     public function start(Request $request) {
         abort_unless(self::enabled(), 404);
         $intent = $request->validate(['intent'=>'required|in:login,register,link'])['intent'];
-        if ($intent === 'register') $request->validate(['consent'=>'accepted']);
+        if ($intent === 'register') LegalConsent::validate($request);
         $account = $request->user();
         abort_unless($intent === 'link' ? ($account && !$account->isTest && $account->role === 'GUEST') : !$account, 403);
         $state = Str::random(64);
@@ -27,6 +30,7 @@ class GoogleAccess {
         $request->session()->put('google_oauth', [
             'state'=>$state,'verifier'=>$verifier,'expires'=>time()+600,
             'intent'=>$intent,'account'=>$account?->id,
+            'legal_version' => $intent === 'register' ? LegalConsent::VERSION : null,
         ]);
         return redirect()->away('https://accounts.google.com/o/oauth2/v2/auth?'.http_build_query([
             'client_id'=>config('services.google.client_id'), 'redirect_uri'=>$this->callbackUrl(),
@@ -44,6 +48,9 @@ class GoogleAccess {
         if (!$flow || !is_string($state) || !hash_equals($flow['state'],$state) || $flow['expires'] < time()
             || !is_string($code) || $code === '' || strlen($code) > 4096 || $current?->id !== $flow['account']) {
             return $this->fail('Vuelve a iniciar el acceso con Google.');
+        }
+        if ($flow['intent'] === 'register' && ($flow['legal_version'] ?? null) !== LegalConsent::VERSION) {
+            return redirect('/registro')->withErrors(['google' => 'Revisa y acepta los documentos vigentes.']);
         }
         try {
             $token = Http::asForm()->withoutRedirecting()->timeout(8)->post('https://oauth2.googleapis.com/token', [
@@ -82,7 +89,8 @@ class GoogleAccess {
                 $user->email = $mail;
                 $user->name = mb_substr(is_string($identity['name'] ?? null) ? $identity['name'] : 'Huésped',0,100);
                 $user->googleSubject = $subject;
-                $user->passwordHash = password_hash(bin2hex(random_bytes(32)),PASSWORD_ARGON2ID);
+                $user->passwordHash = AccountPassword::hash(bin2hex(random_bytes(32)));
+                LegalConsent::record($user);
                 $user->save();
             }
         } catch (UniqueConstraintViolationException) {
@@ -92,6 +100,7 @@ class GoogleAccess {
             return $this->fail('Si ya tienes cuenta de huésped, entra con tu contraseña y vincula Google desde tu perfil. Si eres nuevo, regístrate con Google.');
         }
         Auth::login($user);
+        AccountScope::stamp($request, $user);
         $request->session()->regenerate();
         return redirect($user->panel());
     }

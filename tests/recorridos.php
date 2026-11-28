@@ -38,7 +38,10 @@ try {
     check(str_contains($guest->request($url.'/consulta',array_merge($dates,['salida'=>$dates['llegada']]))[1],'Revisa las fechas'),'intervalo inválido rechazado');
     $guest->request('/registro');
     $email="qa-guest-$run@example.invalid";
-    $guest->request('/registro',['name'=>'Huésped QA','email'=>$email,'password'=>$pw,'perfil'=>'huesped','consent'=>'on']);
+    $legal = ['terms'=>'on','privacy'=>'on','legal_version'=>App\Support\LegalConsent::VERSION];
+    $guest->request('/registro',['name'=>'Huésped QA','email'=>$email,'password'=>$pw,'perfil'=>'huesped']+$legal);
+    check(DB::table('User')->where('email',$email)->where('termsVersion',$legal['legal_version'])
+        ->where('privacyVersion',$legal['legal_version'])->whereNotNull('legalAcceptedAt')->exists(),'aceptación de ambos documentos registrada');
     $id=DB::table('User')->where('email',$email)->value('id');check($id,'registro de huésped');$ids[]=$id;
     $guest->request($url); $guest->request($url.'/guardar',['guardar'=>1]);
     $guest->request('/huesped');$guest->request('/salir',[]);
@@ -88,7 +91,7 @@ try {
     $realEmail="qa-real-$run@example.invalid";
     $realHost->request('/registro');
     $registration=$realHost->request('/registro',['name'=>'Anfitrión temporal','email'=>$realEmail,
-        'password'=>$pw,'perfil'=>'anfitrion','consent'=>'on']);
+        'password'=>$pw,'perfil'=>'anfitrion']+$legal);
     $realHostId=DB::table('User')->where('email',$realEmail)->value('id');
     if ($realHostId) $ids[]=$realHostId;
     check($registration[0]===302 && $realHostId,'registro de anfitrión real');

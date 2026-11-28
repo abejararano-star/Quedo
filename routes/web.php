@@ -23,7 +23,8 @@ Route::get('/acceso/google/retorno',[GoogleAccess::class,'callback'])->middlewar
 Route::post('/salir',[Account::class,'logout'])->middleware('auth');
 Route::view('/como-funciona','info');
 Route::view('/instalar','install');
-Route::view('/privacidad','info');
+Route::view('/privacidad', 'legal', ['terms' => false])->name('legal.privacy');
+Route::view('/condiciones', 'legal', ['terms' => true])->name('legal.terms');
 Route::middleware('auth')->group(function() {
     Route::view('/huesped','profile');
     require __DIR__.'/panels.php';

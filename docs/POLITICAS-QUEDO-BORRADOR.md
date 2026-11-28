@@ -5,7 +5,7 @@
 **Responsable:** Quilab.
 **Domicilio informado:** Chocó, Colombia.
 **Correo de atención:** somosquedo@gmail.com.
-**Identificación del responsable:** [pendiente de confirmar].
+**Identificación del responsable:** [no informada].
 **Versión y vigencia:** [fecha de publicación].
 
 Quedo utiliza el nombre y el correo para gestionar cuentas y atender solicitudes. Protege las contraseñas mediante un hash. Conserva los favoritos de la cuenta web, los datos de sesión y registros de visitas, clics de contacto y seguimiento para operar el catálogo, prevenir abusos y medir el servicio. Los anfitriones proporcionan información y fotografías de sus alojamientos, WhatsApp y registro turístico para revisión y eventual publicación.
@@ -25,6 +25,8 @@ Los anfitriones deben publicar información veraz, contar con derechos sobre sus
 Cada usuario es responsable de cuidar sus credenciales. Se prohíbe suplantar identidades, divulgar datos ajenos sin autorización, enviar spam o interferir con el funcionamiento del servicio. Quilab opera Quedo y atiende consultas en somosquedo@gmail.com. La fecha de vigencia se fijará al publicar estas condiciones.
 
 ## Criterios de aceptación y lanzamiento
+
+La versión técnica `piloto-1` debe pasar por revisión antes de usarse con público real. Aplica las migraciones pendientes antes de probar el registro. Ejecuta `php tests/legal.php` con PDO SQLite en el entorno de desarrollo para verificar la aceptación y la revocación de sesiones. Las sesiones anteriores a este cambio pedirán iniciar sesión otra vez. Cambia la versión cuando cambie el contenido que se presenta al usuario.
 
 - Presentar enlaces separados a ambos documentos junto a casillas sin marcar. Guardar la versión aceptada de cada documento y la fecha tanto en registro por correo como por Google. Verificar que un flujo de Google iniciado con una versión anterior requiera confirmación si los documentos cambian.
 - Probar en un entorno de ensayo que un anfitrión no pueda leer ni editar anuncios o fotos privadas de otro y que los huéspedes no puedan usar operaciones o exportaciones de administración.

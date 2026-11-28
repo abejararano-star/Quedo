@@ -17,7 +17,7 @@
     @csrf
     <input type="hidden" name="intent" value="{{ $intent }}">
     @if($intent === 'register')
-        <label class="check-label"><input type="checkbox" name="consent" required> Acepto las condiciones y el aviso de privacidad para crear mi cuenta de huésped.</label>
+        @include('legal-consent')
     @endif
     <button type="submit" class="google-access-button">{{ $googleLabel }}</button>
 </form>
