@@ -15,6 +15,10 @@ $abortSetup = static function (string $title, string $message): never {
     exit;
 };
 
+if (PHP_MAJOR_VERSION !== 8 || PHP_MINOR_VERSION !== 5) {
+    $abortSetup('Quedo requiere PHP 8.5', 'Selecciona PHP 8.5 para este sitio en la configuración del alojamiento.');
+}
+
 if (!is_file($root.'/vendor/autoload.php')) {
     $abortSetup('Faltan dependencias de Composer', 'La carpeta <code>vendor/</code> no está instalada en el servidor. Ejecuta por SSH en la raíz del sitio: <code>composer2 install --no-dev --optimize-autoloader</code>');
 }

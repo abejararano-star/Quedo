@@ -1,15 +1,15 @@
 param([string]$Xampp = 'C:\xampp', [int]$Port = 8089, [string]$Php)
 $ErrorActionPreference = 'Stop'
-if (!$Php) {
-    $securedPhp = Join-Path $Xampp 'quedo-php-8.5.13'
-    $Php = if (Test-Path (Join-Path $securedPhp 'php8apache2_4.dll')) { $securedPhp } else { Join-Path $Xampp 'php' }
+. "$PSScriptRoot/php-local.ps1"
+$phpDir = (Split-Path -Parent (Get-QuedoPhp -Xampp $Xampp -Php $Php)).Replace('\','/')
+if (!(Test-Path -LiteralPath "$phpDir/php8apache2_4.dll")) {
+    throw 'Instala la variante Thread Safe de PHP 8.5 para Apache.'
 }
-$phpDir = (Resolve-Path -LiteralPath $Php).Path.Replace('\','/')
 $project = $PSScriptRoot.Replace('\','/')
 $install = $Xampp.Replace('\','/')
 $runtime = "$project/storage/apache"
 New-Item -ItemType Directory -Path "$runtime/ini" -Force | Out-Null
-[IO.File]::WriteAllText("$runtime/ini/quedo.ini",$(if($phpDir -eq "$install/php"){"extension=sodium"}else{""}))
+[IO.File]::WriteAllText("$runtime/ini/quedo.ini",'')
 $env:PHP_INI_SCAN_DIR = "$runtime/ini"
 $env:Path = "$phpDir;$Xampp/apache/bin;" + $env:Path
 $config = @"
